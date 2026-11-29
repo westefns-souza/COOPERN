@@ -118,6 +118,14 @@ namespace EDUCACOOPERN.Data.Migrations
                     b.Property<bool>("Ativo")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("CargaHorariaPratica")
+                        .IsRequired()
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CargaHorariaTeorica")
+                        .IsRequired()
+                        .HasColumnType("integer");
+
                     b.Property<string>("Descricao")
                         .IsRequired()
                         .HasMaxLength(5000)
@@ -181,6 +189,30 @@ namespace EDUCACOOPERN.Data.Migrations
                     b.ToTable("Custos");
                 });
 
+            modelBuilder.Entity("EDUCACOOPERN.Models.Ementa", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CursoId")
+                        .IsRequired()
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CursoId");
+
+                    b.ToTable("Ementas");
+                });
+
             modelBuilder.Entity("EDUCACOOPERN.Models.Formacao", b =>
                 {
                     b.Property<int>("Id")
@@ -190,9 +222,7 @@ namespace EDUCACOOPERN.Data.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Nome")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasColumnType("text");
 
                     b.Property<int>("Tipo")
                         .HasColumnType("integer");
@@ -217,6 +247,9 @@ namespace EDUCACOOPERN.Data.Migrations
 
                     b.Property<string>("AlunoId")
                         .HasColumnType("text");
+
+                    b.Property<decimal>("Aproveitamento")
+                        .HasColumnType("numeric");
 
                     b.Property<int>("AulaId")
                         .HasColumnType("integer");
@@ -602,13 +635,11 @@ namespace EDUCACOOPERN.Data.Migrations
                         .HasColumnType("character varying(14)");
 
                     b.Property<string>("CelularAlternativo")
-                        .IsRequired()
                         .HasMaxLength(24)
                         .HasColumnType("character varying(24)");
 
                     b.Property<string>("Conselho")
-                        .HasMaxLength(24)
-                        .HasColumnType("character varying(24)");
+                        .HasColumnType("text");
 
                     b.Property<DateTime?>("DataNascimento")
                         .HasColumnType("timestamp with time zone");
@@ -619,25 +650,21 @@ namespace EDUCACOOPERN.Data.Migrations
                         .HasColumnType("character varying(256)");
 
                     b.Property<string>("NomeAlternativo")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
                     b.Property<string>("NumeroConselho")
-                        .HasMaxLength(11)
-                        .HasColumnType("character varying(11)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Profissao")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Registro")
                         .HasMaxLength(24)
                         .HasColumnType("character varying(24)");
 
                     b.Property<string>("UFConselho")
-                        .HasMaxLength(2)
-                        .HasColumnType("character varying(2)");
+                        .HasColumnType("text");
 
                     b.HasDiscriminator().HasValue("ApplicationUser");
                 });
@@ -698,6 +725,17 @@ namespace EDUCACOOPERN.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Aula");
+                });
+
+            modelBuilder.Entity("EDUCACOOPERN.Models.Ementa", b =>
+                {
+                    b.HasOne("EDUCACOOPERN.Models.Curso", "Curso")
+                        .WithMany("Ementas")
+                        .HasForeignKey("CursoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Curso");
                 });
 
             modelBuilder.Entity("EDUCACOOPERN.Models.Formacao", b =>
@@ -777,7 +815,7 @@ namespace EDUCACOOPERN.Data.Migrations
                         .HasForeignKey("ServicosId");
 
                     b.HasOne("EDUCACOOPERN.Models.ApplicationUser", "Usuario")
-                        .WithMany()
+                        .WithMany("UsuarioAreaDeAtuacao")
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -869,6 +907,8 @@ namespace EDUCACOOPERN.Data.Migrations
             modelBuilder.Entity("EDUCACOOPERN.Models.Curso", b =>
                 {
                     b.Navigation("CursoAreaAtuacoes");
+
+                    b.Navigation("Ementas");
                 });
 
             modelBuilder.Entity("EDUCACOOPERN.Models.PDI", b =>
@@ -883,6 +923,8 @@ namespace EDUCACOOPERN.Data.Migrations
                     b.Navigation("Formacoes");
 
                     b.Navigation("Matriculas");
+
+                    b.Navigation("UsuarioAreaDeAtuacao");
                 });
 #pragma warning restore 612, 618
         }

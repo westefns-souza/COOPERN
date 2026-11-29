@@ -103,14 +103,15 @@
                 <tr>
                     <th>Nome</th>
                     <th>Compareceu?</th>
-                    <th>Pré teste</th>
+                    @* <th>Pré teste</th> *@
                     <th>Pós teste</th>
+                    <th>Aproveitamento</th>
                     <th>Situação</th>
                     <th></th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var matricula in Model.Matriculas)
+                @foreach (var matricula in Model.Matriculas.OrderBy(x => x.Aluno.FullName))
                 {
                     <tr>
                         <td>
@@ -119,11 +120,14 @@
                         <td>
                             @(matricula.Compareceu ? "Sim" : "Não")
                         </td>
-                        <td>
+                       @*  <td>
                             @matricula.NotaPre
-                        </td>
+                        </td> *@
                         <td>
                             @matricula.NotaPos
+                        </td>
+                        <td>
+                            @matricula.Aproveitamento
                         </td>
                         <td>
                             @matricula.Status
@@ -132,6 +136,11 @@
                             @if (Model.Status == EStatusAula.Aberta)
                             {
                                 <a asp-action="Delete" asp-controller="Matriculas" asp-route-id="@matricula.Id" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></a>
+                            }
+
+                            @if (matricula.Status == EStatusMatricula.Aprovado)
+                            {
+                                <a asp-action="GerarCertificado" target="_blank" asp-controller="Certificados" asp-route-id="@matricula.Aluno.Id" asp-route-idaula="@Model.Id" class="btn btn-sm btn-info"><i class="bi bi-card-text"></i></a>
                             }
                         </td>
                     </tr>

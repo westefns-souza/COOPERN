@@ -14,11 +14,14 @@
     <Content Remove="wwwroot\js\area-atuacao.js" />
     <Content Remove="wwwroot\js\curso.js" />
     <Content Remove="wwwroot\js\custos.js" />
+    <Content Remove="wwwroot\js\ementa.js" />
     <Content Remove="wwwroot\js\formacoes.js" />
     <Content Remove="wwwroot\js\pdi.js" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="itext" Version="9.0.0" />
+    <PackageReference Include="iTextSharp" Version="5.5.13.4" />
     <PackageReference Include="Microsoft.AspNetCore.Components.QuickGrid.EntityFrameworkAdapter" Version="8.0.2" />
     <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="8.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.1" />
@@ -40,6 +43,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="wwwroot\js\ementa.js">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Include="wwwroot\js\area-atuacao-servicos.js">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
@@ -62,6 +68,9 @@
 
   <ItemGroup>
     <Content Update="wwwroot\js\site.js">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Update="wwwroot\pdf\modelo_certificado.pdf">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

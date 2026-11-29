@@ -23,16 +23,22 @@
                 <select asp-for="AlunoId" class="form-control" asp-items="ViewBag.AlunoId"></select>
                 <span asp-validation-for="AlunoId" class="text-danger"></span>
             </div>
-            <div class="form-group">
+            @* <div class="form-group">
                 <label asp-for="NotaPre" class="control-label"></label>
                 <input asp-for="NotaPre" class="form-control" />
                 <span asp-validation-for="NotaPre" class="text-danger"></span>
-            </div>
+            </div> *@
             <div class="form-group">
                 <label asp-for="NotaPos" class="control-label"></label>
                 <input asp-for="NotaPos" class="form-control" />
                 <span asp-validation-for="NotaPos" class="text-danger"></span>
             </div>
+            <div class="form-group">
+                <label asp-for="Aproveitamento" class="control-label"></label>
+                <input asp-for="Aproveitamento" class="form-control" />
+                <span asp-validation-for="Aproveitamento" class="text-danger"></span>
+            </div>
+            
             <div class="form-group form-check">
                 <label class="form-check-label">
                     <input class="form-check-input" asp-for="Compareceu" /> @Html.DisplayNameFor(model => model.Compareceu)

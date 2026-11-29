@@ -136,8 +136,8 @@ public class AulasController : Controller
             }
             else
             {
-                matricula.NotaPre = 0;
                 matricula.NotaPos = 0;
+                matricula.Aproveitamento = 0;
                 matricula.Status = EStatusMatricula.Reprovado;
             }
 

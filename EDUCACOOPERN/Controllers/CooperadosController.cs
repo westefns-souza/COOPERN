@@ -1,7 +1,7 @@
 ﻿using EDUCACOOPERN.Data;
+using EDUCACOOPERN.Helpers;
 using EDUCACOOPERN.Models;
 using EDUCACOOPERN.ViewModels;
-using Humanizer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using X.PagedList;
+using static iText.StyledXmlParser.Jsoup.Select.Evaluator;
 
 namespace EDUCACOOPERN.Controllers;
 
@@ -43,12 +44,12 @@ public class CooperadosController : Controller
             .Select(x => x.UserId)
             .ToList();
 
-        if (!viewModel.Nome.IsNullOrEmpty())
+        if (!viewModel.Nome.IsNullOrEmpty() || !viewModel.Email.IsNullOrEmpty())
         {
             viewModel.Usuario = await _userManager.Users
                 .Where(x => idusuarios.Contains(x.Id))
                 .OrderBy(x => x.Email)
-                .Where(x => x.FullName.ToUpper().StartsWith(viewModel.Nome.ToUpper()))
+                .Where(x => (string.IsNullOrEmpty(viewModel.Nome) || x.FullName.ToUpper().StartsWith(viewModel.Nome.ToUpper())) && (string.IsNullOrEmpty(viewModel.Email) || x.Email.ToUpper().StartsWith(viewModel.Email.ToUpper())))
                 .OrderBy(x => x.FullName)
                 .ToPagedListAsync(viewModel.Pagina ?? 1, 20);
         }
@@ -59,6 +60,23 @@ public class CooperadosController : Controller
                 .OrderBy(x => x.FullName)
                 .ToPagedListAsync(viewModel.Pagina ?? 1, 20);
         }
+
+        List<CooperadoViewModel> cooperados = [];
+
+        foreach(var usuario in viewModel.Usuario)
+        {
+            cooperados.Add(new CooperadoViewModel
+            {
+                Id = usuario.Id,
+                Nome = usuario.FullName,
+                Email = usuario.Email,
+                Ativo = usuario.LockoutEnabled,
+                Professor = _context.UserRoles.Any(x => x.UserId.Equals(usuario.Id) && x.RoleId.Equals("2")),
+                Externo = _context.UserRoles.Any(x => x.UserId.Equals(usuario.Id) && x.RoleId.Equals("4"))
+            });
+        }
+
+        viewModel.Cooperados = cooperados;
 
         return View(viewModel);
     }
@@ -84,8 +102,27 @@ public class CooperadosController : Controller
     [HttpPost]
     public async Task<IActionResult> CreateAsync(CooperadoViewModel viewModel)
     {
+        if (!viewModel.Externo && string.IsNullOrEmpty(viewModel.Registro))
+        {
+            ModelState.AddModelError("Registro", "O registro é obrigatório!");
+        }
+
         if (!ModelState.IsValid)
         {
+            PreencherPDIs();
+            PreencherAreasDeAtuacao();
+            PreencherServicos();
+            PreencherTiposFormacao();
+            viewModel.AreasAtuacao ??= [];
+            viewModel.PDIs ??= [];
+            viewModel.Formacoes ??= [];
+            return View(viewModel);
+        }
+
+        if (_context.Usuario.Any(x => x.Email.ToUpper().Equals(viewModel.Email.ToUpper())))
+        {
+            ModelState.AddModelError("Email", "E-mail já cadastrado na base de dados!");
+
             PreencherPDIs();
             PreencherAreasDeAtuacao();
             PreencherServicos();
@@ -103,35 +140,46 @@ public class CooperadosController : Controller
         user.UserName = viewModel.Email;
         user.EmailConfirmed = true;
         user.LockoutEnabled = false;
-        user.FullName = viewModel.Nome;
+        user.FullName = viewModel.Nome?.ToUpper();
         user.Registro = viewModel.Registro;
-        user.NomeAlternativo = viewModel.NomeAlternativo;
+        user.NomeAlternativo = viewModel.NomeAlternativo?.ToUpper();
         user.CelularAlternativo = viewModel.CelularAlternativo;
-        user.Formacoes = viewModel.Formacoes;
+        user.Formacoes = viewModel.Formacoes ?? [];
 
         var result = await _userManager.CreateAsync(user, "EducaCOOPERN$2024");
 
-        if (result.Succeeded)
+        if (!result.Succeeded)
         {
-            await _userManager.AddToRoleAsync(user, "Cooperado");
+            return View(viewModel);
+        }
+        
+        await _userManager.AddToRoleAsync(user, "Cooperado");
 
-            if (viewModel.Professor)
-            {
-                await _userManager.AddToRoleAsync(user, "Professor");
-            }
-
-            await _context.AddRangeAsync(viewModel.AreasAtuacao.Select(x => new UsuarioAreaAtuacao { UsuarioId = user.Id, AreaAtuacaoId = x.Id, ServicosId = x.ServicosId }).ToList());
-            if (viewModel.PDIs != null && viewModel.PDIs.Any())
-            {
-                await _context.AddRangeAsync(viewModel.PDIs.Select(x => new UsuarioPDI { UsuarioId = user.Id, PDIId = x.Id }).ToList());
-            }
-
-            await _context.SaveChangesAsync();
-
-            return RedirectToAction("Index");
+        if (viewModel.Professor)
+        {
+            await _userManager.AddToRoleAsync(user, "Professor");
         }
 
-        return View(viewModel);
+        if (viewModel.Externo)
+        {
+            await _userManager.AddToRoleAsync(user, "Externo");
+        }
+
+        if (viewModel.AreasAtuacao != null && viewModel.AreasAtuacao.Any())
+        {
+            await _context.AddRangeAsync(viewModel.AreasAtuacao.Select(x => new UsuarioAreaAtuacao { UsuarioId = user.Id, AreaAtuacaoId = x.Id, ServicosId = x.ServicosId }).ToList());
+        }
+        
+        if (viewModel.PDIs != null && viewModel.PDIs.Any())
+        {
+            await _context.AddRangeAsync(viewModel.PDIs.Select(x => new UsuarioPDI { UsuarioId = user.Id, PDIId = x.Id }).ToList());
+        }
+
+        await _context.SaveChangesAsync();
+
+        TempData["MensagemCooperado"] = "Cooperado(a) cadastrado(a) com sucesso!";
+
+        return RedirectToAction("Index");
     }
 
     [HttpGet]
@@ -154,7 +202,8 @@ public class CooperadosController : Controller
         var areasAtuacao = _context.UsuarioAreaAtuacao
             .Include(x => x.Servicos)
             .Where(x => x.UsuarioId.Equals(id))
-            .Select(x => new AreaAtuacaoViewModel{ 
+            .Select(x => new AreaAtuacaoViewModel
+            {
                 Id = x.AreaAtuacao.Id,
                 Nome = x.AreaAtuacao.Nome,
                 ServicosId = x.ServicosId,
@@ -170,7 +219,7 @@ public class CooperadosController : Controller
         var viewModel = new CooperadoViewModel()
         {
             Id = id,
-            Nome = usuario.FullName,
+            Nome = usuario.FullName?.ToUpper(),
             Celular = usuario.PhoneNumber,
             Email = usuario.Email,
             Registro = usuario.Registro,
@@ -180,6 +229,12 @@ public class CooperadosController : Controller
             CelularAlternativo = usuario.CelularAlternativo,
             NomeAlternativo = usuario.NomeAlternativo,
             Formacoes = usuario.Formacoes.ToList(),
+            Professor = _context.UserRoles
+                .Where(x => x.UserId.Equals(id) && x.RoleId.Equals("2"))
+                .Any(),
+            Externo = _context.UserRoles
+                .Where(x => x.UserId.Equals(id) && x.RoleId.Equals("4"))
+                .Any()
         };
 
         PreencherPDIs();
@@ -192,6 +247,11 @@ public class CooperadosController : Controller
     [HttpPost]
     public async Task<IActionResult> EditAsync(CooperadoViewModel viewModel)
     {
+        if (!viewModel.Externo && string.IsNullOrEmpty(viewModel.Registro))
+        {
+            ModelState.AddModelError("Registro", "O registro é obrigatório!");
+        }
+
         if (!ModelState.IsValid)
         {
             viewModel.AreasAtuacao ??= [];
@@ -221,10 +281,24 @@ public class CooperadosController : Controller
         {
             _context.RemoveRange(await _context.UsuarioAreaAtuacao.Where(x => x.UsuarioId.Equals(user.Id)).ToListAsync());
             _context.RemoveRange(await _context.UsuarioPDIs.Where(x => x.UsuarioId.Equals(user.Id)).ToListAsync());
+            _context.RemoveRange(await _context.Formacoes.Where(x => x.UsuarioId.Equals(user.Id)).ToListAsync());
             _context.RemoveRange(user.Formacoes);
 
-            await _context.AddRangeAsync(viewModel.AreasAtuacao.Select(x => new UsuarioAreaAtuacao { UsuarioId = user.Id, AreaAtuacaoId = x.Id, ServicosId = x.ServicosId }).ToList());
-            await _context.AddRangeAsync(viewModel.Formacoes.Select(x => new Formacao { UsuarioId = user.Id, Tipo = x.Tipo, Nome = x.Nome }).ToList());
+            if (viewModel.AreasAtuacao != null && viewModel.AreasAtuacao.Any())
+            {
+                await _context.AddRangeAsync(viewModel.AreasAtuacao.Select(x => new UsuarioAreaAtuacao { UsuarioId = user.Id, AreaAtuacaoId = x.Id, ServicosId = x.ServicosId }).ToList());
+            }
+
+            if (viewModel.Formacoes != null && viewModel.Formacoes.Any())
+            {
+                await _context.AddRangeAsync(viewModel.Formacoes.Select(x => new Formacao { UsuarioId = user.Id, Tipo = x.Tipo, Nome = x.Nome }).ToList());
+            }
+
+            if (viewModel.PDIs != null && viewModel.PDIs.Any())
+            {
+                await _context.AddRangeAsync(viewModel.PDIs.Select(x => new UsuarioPDI { UsuarioId = user.Id, PDIId = x.Id }).ToList());
+            }
+
 
             if (!viewModel.Professor && _context.UserRoles
                 .Where(x => x.UserId.Equals(user.Id) && x.RoleId.Equals("2"))
@@ -242,12 +316,25 @@ public class CooperadosController : Controller
                 await _userManager.AddToRoleAsync(user, "Professor");
             }
 
-            if (viewModel.PDIs != null && viewModel.PDIs.Any())
+            if (!viewModel.Externo && _context.UserRoles
+                .Where(x => x.UserId.Equals(user.Id) && x.RoleId.Equals("4"))
+                .Any()
+            )
             {
-                await _context.AddRangeAsync(viewModel.PDIs.Select(x => new UsuarioPDI { UsuarioId = user.Id, PDIId = x.Id }).ToList());
+                await _userManager.RemoveFromRoleAsync(user, "Externo");
+            }
+
+            if (viewModel.Externo && !_context.UserRoles
+                .Where(x => x.UserId.Equals(user.Id) && x.RoleId.Equals("4"))
+                .Any()
+            )
+            {
+                await _userManager.AddToRoleAsync(user, "Externo");
             }
 
             await _context.SaveChangesAsync();
+            
+            TempData["MensagemCooperado"] = "Cooperado(a) editado(a) com sucesso!";
 
             return RedirectToAction("Index");
         }
@@ -300,7 +387,13 @@ public class CooperadosController : Controller
             PDIs = pdis,
             CelularAlternativo = usuario.CelularAlternativo,
             NomeAlternativo = usuario.NomeAlternativo,
-            Formacoes = usuario.Formacoes.ToList()
+            Formacoes = usuario.Formacoes.ToList(),
+            Professor = _context.UserRoles
+                .Where(x => x.UserId.Equals(id) && x.RoleId.Equals("2"))
+                .Any(),
+            Externo = _context.UserRoles
+                .Where(x => x.UserId.Equals(id) && x.RoleId.Equals("4"))
+                .Any()
         };
 
         return View(viewModel);
@@ -381,7 +474,60 @@ public class CooperadosController : Controller
             await _context.SaveChangesAsync();
         }
 
+        TempData["MensagemCooperado"] = "Cooperado(a) exluído(a) com sucesso!";
+
         return RedirectToAction(nameof(Index));
+    }
+
+
+    [HttpGet]
+    public async Task<IActionResult> ResetarSenhaAsync(string? id)
+    {
+        if (id == null)
+        {
+            return NotFound();
+        }
+
+        var usuario = await _userManager.Users
+            .Include(x => x.Formacoes)
+            .FirstOrDefaultAsync(x => x.Id.Equals(id));
+        var token = await _userManager.GeneratePasswordResetTokenAsync(usuario);
+        var t = await _userManager.ResetPasswordAsync(usuario, token, "EducaCOOPERN$2024");
+
+        var areasAtuacao = _context.UsuarioAreaAtuacao
+           .Include(x => x.Servicos)
+           .Where(x => x.UsuarioId.Equals(id))
+           .Select(x => new AreaAtuacaoViewModel
+           {
+               Id = x.AreaAtuacao.Id,
+               Nome = x.AreaAtuacao.Nome,
+               ServicosId = x.ServicosId,
+               ServicosNome = x.Servicos != null ? x.Servicos.Nome : ""
+           })
+           .ToList();
+
+        var pdis = _context.UsuarioPDIs
+            .Where(x => x.UsuarioId.Equals(id))
+            .Select(x => x.PDI)
+            .ToList();
+
+        var viewModel = new CooperadoViewModel()
+        {
+            Id = id,
+            Nome = usuario.FullName,
+            Celular = usuario.PhoneNumber,
+            Email = usuario.Email,
+            Registro = usuario.Registro,
+            Ativo = usuario.LockoutEnabled,
+            AreasAtuacao = areasAtuacao,
+            PDIs = pdis,
+            CelularAlternativo = usuario.CelularAlternativo,
+            NomeAlternativo = usuario.NomeAlternativo,
+            Formacoes = usuario.Formacoes.ToList(),
+            SenhaResetada = true            
+        };
+
+        return View("Details", viewModel);
     }
 
     #region ViewBag
@@ -423,7 +569,7 @@ public class CooperadosController : Controller
     {
         var tiposFormacao = Enum.GetValues(typeof(ETipoFormacao))
             .Cast<ETipoFormacao>()
-            .Select(x => new SelectListItem { Value = ((int)x).ToString(), Text = x.ToString() })
+            .Select(x => new SelectListItem { Value = ((int)x).ToString(), Text = x.GetDisplayName() })
             .ToList();
 
         ViewBag.TiposFormacao = tiposFormacao;

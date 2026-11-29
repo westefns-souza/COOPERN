@@ -1,4 +1,5 @@
-﻿@model EDUCACOOPERN.ViewModels.CooperadoViewModel
+﻿@using EDUCACOOPERN.Helpers
+@model EDUCACOOPERN.ViewModels.CooperadoViewModel
 
 @{
     ViewData["Title"] = "Cooperados";
@@ -16,6 +17,13 @@
 
 <hr />
 
+@if (Model.SenhaResetada.HasValue && Model.SenhaResetada.Value)
+{
+    <div class="alert alert-info">
+        <p>Senha Resetada com Sucesso!</p>
+    </div>
+}
+
 <dl class="row">
     <dt class="col-sm-2">
         @Html.DisplayNameFor(model => model.Nome)
@@ -27,7 +35,7 @@
     <dt class="col-sm-2">
         @Html.DisplayNameFor(model => model.Email)
     </dt>
-    
+
     <dd class="col-sm-10">
         @Html.DisplayFor(model => model.Email)
     </dd>
@@ -35,7 +43,7 @@
     <dt class="col-sm-2">
         @Html.DisplayNameFor(model => model.Celular)
     </dt>
-    
+
     <dd class="col-sm-10">
         @Html.DisplayFor(model => model.Celular)
     </dd>
@@ -55,7 +63,7 @@
     <dd class="col-sm-10">
         @Html.DisplayFor(model => model.NomeAlternativo)
     </dd>
-    
+
     <dt class="col-sm-2">
         @Html.DisplayNameFor(model => model.CelularAlternativo)
     </dt>
@@ -67,86 +75,115 @@
     <dt class="col-sm-2">
         @Html.DisplayNameFor(model => model.Ativo)
     </dt>
-    
+
     <dd class="col-sm-10">
         @Html.DisplayFor(model => model.Ativo)
     </dd>
 
     <dt class="col-sm-2">
-        @Html.DisplayNameFor(model => model.AreasAtuacao)
-    </dt>
-
-    <dt class="col-sm-2">
-        @Html.DisplayNameFor(model => model.PDIs)
+        @Html.DisplayNameFor(model => model.Professor)
     </dt>
 
     <dd class="col-sm-10">
-        @{
-            var pdis = string.Join(", ", Model.PDIs
-                .Select(x => x.Nome)
-                .OrderBy(x => x)
-                .ToList()
-            );
-        }
+        @Html.DisplayFor(model => model.Professor)
+    </dd>
 
-        <span>@pdis</span>
+    <dt class="col-sm-2">
+        @Html.DisplayNameFor(model => model.Externo)
+    </dt>
+
+    <dd class="col-sm-10">
+        @Html.DisplayFor(model => model.Externo)
     </dd>
 </dl>
 
+@if (Model.PDIs != null && Model.PDIs.Any())
+{
+    <div class="card mt-2">
+        <div class="card-header">
+            <h6>PDIs</h6>
+        </div>
+        <div class="card-body">
+            <table class="table table-striped">
+                <thead>
+                    <tr class="row">
+                        <th class="col">PDI</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var pdi in Model.PDIs.OrderBy(x => x.Nome))
+                    {
+                        <tr class="row">
+                            <td class="col">@pdi.Nome</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
 @if (Model.AreasAtuacao != null && Model.AreasAtuacao.Any())
 {
-    <h6>Áreas de atuações</h6>
-
-    <hr />
-
-    <table class="table table-striped">
-        <thead>
-            <tr class="row">
-                <th class="col">Área</th>
-                <th class="col">Serviços</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var area in Model.AreasAtuacao)
-            {
-                <tr class="row">
-                    <td class="col">@area.Nome</td>
-                    <td class="col">@area.ServicosNome</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="card mt-2">
+        <div class="card-header">
+            <h6>Áreas de atuações</h6>
+        </div>
+        <div class="card-body">
+            <table class="table table-striped">
+                <thead>
+                    <tr class="row">
+                        <th class="col">Área</th>
+                        <th class="col">Serviços</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var area in Model.AreasAtuacao.OrderBy(x => x.Nome))
+                    {
+                        <tr class="row">
+                            <td class="col">@area.Nome</td>
+                            <td class="col">@area.ServicosNome</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
 }
 
 @if (Model.Formacoes != null && Model.Formacoes.Any())
 {
-    <h6>Formações</h6>
-
-    <hr />
-
-    <table class="table table-striped">
-        <thead>
-            <tr class="row">
-                <th class="col-4">Grau</th>
-                <th class="col">Descrição</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var formacao in Model.Formacoes)
-            {
-                <tr class="row">
-                    <td class="col-4">@formacao.Tipo</td>
-                    <td class="col">@formacao.Nome</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="card mt-2">
+        <div class="card-header">
+            <h6>Formações</h6>
+        </div>
+        <div class="card-body">
+            <table class="table table-striped">
+                <thead>
+                    <tr class="row">
+                        <th class="col-4">Grau</th>
+                        <th class="col">Descrição</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var formacao in Model.Formacoes.OrderBy(x => x.Tipo.GetDisplayName()))
+                    {
+                        <tr class="row">
+                            <td class="col-4">@formacao.Tipo.GetDisplayName()</td>
+                            <td class="col">@formacao.Nome</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
 }
 
-<div class="row">
+<div class="row mt-2">
     <div class="col">
         <a asp-action="Edit" asp-route-id="@Model?.Id" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Editar</a>
         <a asp-action="Delete" asp-route-id="@Model?.Id" class="btn btn-danger"><i class="bi bi-trash"></i>Deletar</a>
+        <a asp-action="ResetarSenha" asp-route-id="@Model?.Id" class="btn btn-light"><i class="bi bi-arrow-clockwise"></i>Resetar Senha</a>
         <a asp-action="Index" class="btn btn-light"><i class="bi bi-arrow-left-circle me-1"></i>Voltar</a>
     </div>
 </div>

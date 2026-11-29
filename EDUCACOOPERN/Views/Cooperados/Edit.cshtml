@@ -1,4 +1,5 @@
-﻿@model EDUCACOOPERN.ViewModels.CooperadoViewModel
+﻿@using EDUCACOOPERN.Helpers
+@model EDUCACOOPERN.ViewModels.CooperadoViewModel
 
 @{
     ViewData["Title"] = "Cooperados";
@@ -41,10 +42,10 @@
                     </div>
                 </div>
                 <div class="col-2">
-                    <div class="form-group form-check">
-                        <label class="form-check-label mt-4">
-                            <input class="form-check-input" asp-for="Professor" /> @Html.DisplayNameFor(model => model.Professor)
-                        </label>
+                    <div class="form-group">
+                        <label asp-for="Registro" class="control-label"></label>
+                        <input asp-for="Registro" class="form-control" />
+                        <span asp-validation-for="Registro" class="text-danger"></span>
                     </div>
                 </div>
             </div>
@@ -57,11 +58,18 @@
                         <span asp-validation-for="Celular" class="text-danger"></span>
                     </div>
                 </div>
-                <div class="col-4">
-                    <div class="form-group">
-                        <label asp-for="Registro" class="control-label"></label>
-                        <input asp-for="Registro" class="form-control" />
-                        <span asp-validation-for="Registro" class="text-danger"></span>
+                <div class="col-2">
+                    <div class="form-group form-check">
+                        <label class="form-check-label mt-4">
+                            <input class="form-check-input" asp-for="Professor" /> @Html.DisplayNameFor(model => model.Professor)
+                        </label>
+                    </div>
+                </div>
+                <div class="col-2">
+                    <div class="form-group form-check">
+                        <label class="form-check-label mt-4">
+                            <input class="form-check-input" asp-for="Externo" /> @Html.DisplayNameFor(model => model.Externo)
+                        </label>
                     </div>
                 </div>
                 <div class="col-2">
@@ -311,9 +319,9 @@
                                     <tr class="row item-formacao">
                                         <td class="col-4">
                                             <input type="hidden" class="dados-item-formacao" name="Formacoes[@index].Nome" value="@formacao.Nome" />
-                                            <input type="hidden" class="dados-item-formacao" name="Formacoes[@index].Tipo" value="@formacao.Tipo" />
+                                            <input type="hidden" class="dados-item-formacao" name="Formacoes[@index].Tipo" value="@((int)formacao.Tipo)" />
 
-                                            @formacao.Tipo
+                                            @formacao.Tipo.GetDisplayName()
                                         </td>
 
                                         <td class="col-6">

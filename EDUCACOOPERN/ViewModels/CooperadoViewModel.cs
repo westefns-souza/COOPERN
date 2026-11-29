@@ -22,6 +22,7 @@ public class AdministradorViewModel
 {
     public Dictionary<string?, int>? QuantidadeDeInscritosPorAreaDeAtuacao { get; set; }
     public Dictionary<string?, int>? QuantidadeDeInscritosPorCurso { get; set; }
+    public IList<Aula>? CurosDoMes { get; set; }
 }
 
 public class CooperadoHomeViewModel
@@ -38,10 +39,12 @@ public class CooperadoHomeViewModel
 public class IndexCooperados
 {
     public string? Nome { get; set; }
+    public string? Email { get; set; }
     public string? Perfil { get; set; }
     public int? Pagina { get; set; } = 1;
 
     public IPagedList<ApplicationUser>? Usuario { get; set; }
+    public IList<CooperadoViewModel>? Cooperados { get; set; }
 }
 
 public class CooperadoViewModel
@@ -62,11 +65,11 @@ public class CooperadoViewModel
     public string? Celular { get; set; }
 
     [Display(Name = "Registro")]
-    [Required(ErrorMessage = "O {0} é obrigatório!")]
+    //[Required(ErrorMessage = "O {0} é obrigatório!")]
     public string? Registro { get; set; }
 
     [Display(Name = "Áreas de atuação")]
-    [Required(ErrorMessage = "O {0} é obrigatório!")]
+    //[Required(ErrorMessage = "O {0} é obrigatório!")]
     public List<AreaAtuacaoViewModel>? AreasAtuacao { get; set; }
 
     [Display(Name = "PDI")]
@@ -87,9 +90,14 @@ public class CooperadoViewModel
     [Display(Name = "Professor(a)")]
     public bool Professor { get; set; }
 
+    [Display(Name = "Externo(a)")]
+    public bool Externo { get; set; }
+
     [Display(Name = "Formações")]
     //[Required(ErrorMessage = "O {0} é obrigatório!")]
     public List<Formacao>? Formacoes { get; set; }
+
+    public bool? SenhaResetada { get; set; }
 }
 
 public class AreaAtuacaoViewModel
@@ -97,8 +105,8 @@ public class AreaAtuacaoViewModel
     [Key]
     public int Id { get; set; }
 
-    [Required(ErrorMessage = "O {0} da área de atuação é obrigatória!")]
-    [StringLength(24, MinimumLength = 3, ErrorMessage = "O {0} da área de atuação deve ter entre 3 e 24 caracteres!")]
+    //[Required(ErrorMessage = "O {0} da área de atuação é obrigatória!")]
+    //[StringLength(24, MinimumLength = 3, ErrorMessage = "O {0} da área de atuação deve ter entre 3 e 24 caracteres!")]
     public string? Nome { get; set; }
 
     public int? ServicosId { get; set; }
